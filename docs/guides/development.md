@@ -26,6 +26,8 @@ checks on every pull request, one job per side (`service`, `extension`), plus `u
 
 - The host's tests also start it as a real program with a framed message on stdin, the way Chrome does.
 - A test checks that the extension id in `install.py` matches the public key in `extension/wxt.config.ts`.
+- A test answers a message in a fresh process and checks that scikit-learn was not loaded: only the valuation
+  may load it.
 - Every test database is created under pytest's temporary folder (`service/tests/conftest.py`).
 
 ## The contract between extension and service

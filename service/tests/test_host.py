@@ -58,6 +58,22 @@ def test_cut_short_messages_are_refused() -> None:
         read_message(io.BytesIO(struct.pack("=I", 10) + b"{}"))
 
 
+def test_the_host_answers_without_loading_scikit_learn(settings: Settings) -> None:
+    """Chrome starts the host for every message, so only the detached valuation may load scikit-learn."""
+    code = (
+        "import sys\n"
+        "from carwatch.config import Settings\n"
+        "from carwatch.host import Host\n"
+        "assert Host(Settings()).handle({'type': 'status'})['ok']\n"
+        "print('sklearn' in sys.modules)\n"
+    )
+    env = {**os.environ, "CARWATCH_DB_PATH": str(settings.db_path), "CARWATCH_NOTIFY": "false"}
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, env=env, check=True
+    )
+    assert result.stdout.strip() == "False"
+
+
 def test_a_reply_over_chromes_limit_becomes_an_error() -> None:
     framed = encode_message({"blob": "x" * (MAX_REPLY_BYTES + 1)})
     reply = json.loads(framed[4:])

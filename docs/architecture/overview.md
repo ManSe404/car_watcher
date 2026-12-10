@@ -5,7 +5,7 @@ plans and analyses. The diagrams are in [../diagrams/](../diagrams/): [context](
 [containers](../diagrams/container.md), [pages you open](../diagrams/page-capture.md) and
 [planned collection](../diagrams/collection-flow.md). Each deployable has its own page:
 [the extension](../reference/services/extension.md) and [the service](../reference/services/service.md). The
-decisions behind the shape are in [../adr/](../adr/).
+rules every change must keep are in [AGENTS.md](../../AGENTS.md).
 
 ## Context
 
@@ -27,7 +27,8 @@ decisions behind the shape are in [../adr/](../adr/).
 ## Constraints
 
 - Chrome native messaging starts the host program for every message and takes its one reply, so the host
-  cannot keep running after it answers. Long work (the fair-price model) runs in a separate, detached process.
+  cannot keep running after it answers. Long work (the fair-price model) runs in a separate, detached process,
+  and only that process loads scikit-learn, so a message is answered without it.
 - Chrome refuses native-messaging replies over 1 MB and sends at most 64 MiB (`MAX_REPLY_BYTES`,
   `MAX_REQUEST_BYTES` in `host.py`).
 - The site stops paging deep result lists, so a full pass is split into price bands (`FULL_BANDS` in `crawl.py`);
@@ -171,13 +172,6 @@ One SQLite file (`CARWATCH_DB_PATH`), WAL mode, schema version 3. Tables and wha
 
 The original 2023 requests + BeautifulSoup scraper was removed. It stopped working when the site moved to
 Next.js behind a Cloudflare challenge. It is still in git history: `git show 2546d05:main.py`.
-
-## Decisions
-
-- [0001](../adr/0001-collect-in-the-users-own-browser.md): collect in the user's own browser from the site's page
-  data.
-- [0002](../adr/0002-native-messaging-instead-of-an-http-service.md): native messaging instead of a local HTTP
-  service.
 
 ## Open
 

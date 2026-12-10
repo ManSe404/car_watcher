@@ -25,10 +25,10 @@ Read in this order:
 | 15 | [reference/cli.md](reference/cli.md) | The `carwatch` and `carwatch-host` commands | current | 2026-11-16 |
 | 16 | [guides/development.md](guides/development.md) | Checks, the dev loop, the contract tests, conventions | current | 2026-11-22 |
 | 17 | [roadmap.md](roadmap.md) | Open work in priority order: collection fixes first, then trends and the dashboard | current | 2026-11-22 |
-| 18 | [adr/0001-collect-in-the-users-own-browser.md](adr/0001-collect-in-the-users-own-browser.md) | Why collection runs in your own browser from the site's page data | accepted | 2026-11-16 |
-| 19 | [adr/0002-native-messaging-instead-of-an-http-service.md](adr/0002-native-messaging-instead-of-an-http-service.md) | Why Chrome starts the host per message instead of a running service | accepted | 2026-11-16 |
+| 18 | [../AGENTS.md](../AGENTS.md) | The rules every change must keep | current | 2026-12-10 |
 
 **Layout.** `product/` says why and what, `architecture/` how it is built, `diagrams/` holds the Mermaid
 diagrams, `reference/` what exists and can be checked against the code (one page per deployable under
-`reference/services/`), `guides/` how to do things, `adr/` the decisions, `roadmap.md` what comes next. A change
-updates the documents it makes wrong in the same commit.
+`reference/services/`), `guides/` how to do things, `roadmap.md` what comes next. `adr/` holds no decision
+records: the rules every change must keep are in `AGENTS.md`. A change updates the documents it makes wrong in the
+same commit.

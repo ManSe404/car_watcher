@@ -75,7 +75,8 @@ arriving and that the newest `captured_at` in the database moves.
     key and a launcher on Windows), per-OS paths for the database and settings, and CI on those systems.
 13. **Reliability data from an outside source.** idea. No source chosen.
 14. **Agent instructions and one entry point for the verbs.** open
-    ([#5](https://github.com/ManSe404/car_watcher/issues/5)). There is no `CLAUDE.md` or `AGENTS.md` and no
-    `Makefile`: the service's checks are typed by hand, the extension has no `lint` script, and only CI runs both
-    parts. Fix: agent instructions and a root `Makefile` (`install`, `lint`, `typecheck`, `test`, `dev`, `check`)
-    that delegates to `service/` and `extension/` and that CI calls, keeping the required job names.
+    ([#5](https://github.com/ManSe404/car_watcher/issues/5)). `AGENTS.md` (imported by `CLAUDE.md`) holds the rules
+    every change must keep, but there is no `Makefile`: the service's checks are typed by hand, the extension has no
+    `lint` script, and only CI runs both parts. Fix: a root `Makefile` (`install`, `lint`, `typecheck`, `test`,
+    `dev`, `check`) that delegates to `service/` and `extension/` and that CI calls, keeping the required job names,
+    and its commands in `AGENTS.md`.
