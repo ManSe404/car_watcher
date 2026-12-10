@@ -6,6 +6,7 @@ reference page: [extension](services/extension.md), [service](services/service.m
 
 ```text
 README.md                         what Car Watch is, how to run it, personal-use note, licence
+AGENTS.md                         the rules every change must keep; CLAUDE.md only imports it
 LICENSE.md                        PolyForm Noncommercial 1.0.0
 .gitignore                        build output, virtual environments, caches, *.db files
 .github/workflows/checks.yml      CI on every pull request: jobs service and extension (required on master)
