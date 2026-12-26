@@ -1,29 +1,20 @@
 import type { Capture } from './extract';
 
-/** What the host answers to a capture (service/src/carwatch/models.py: IngestResult). */
-export interface AdSummary {
-  known: boolean;
-  id: number;
-  first_seen: string | null;
-  last_seen: string | null;
-  days_seen: number;
-  first_price: number | null;
-  price: number | null;
-  min_price: number | null;
-  max_price: number | null;
-  price_changes: number;
-  published_at: string | null;
-  ui_url: string | null;
-}
+// The shapes the host answers with (AdSummary, IngestResult, WorkTask, WorkBatch, TaskFailure, RunProgress,
+// WorkStatus) are generated from service/src/carwatch/models.py into ./generated/replies.ts; this module adds
+// the messages that never leave the extension and the envelope around a host reply.
+import type { IngestResult, TaskFailure, WorkStatus } from './generated/replies';
 
-export interface IngestResult {
-  ok: boolean;
-  capture_id: number;
-  ads_seen: number;
-  new_ads: number;
-  price_changes: { ad_id: number; title: string; old_price: number; new_price: number }[];
-  summary: AdSummary | null;
-}
+export type {
+  AdSummary,
+  IngestResult,
+  PriceChange,
+  RunProgress,
+  TaskFailure,
+  WorkBatch,
+  WorkStatus,
+  WorkTask,
+} from './generated/replies';
 
 /** offline: Chrome could not start the host (not installed, crashed); rejected: the host answered with an error. */
 export type ServiceErrorKind = 'offline' | 'rejected';
@@ -54,53 +45,7 @@ export type Message =
   | { type: 'flush' }
   | WorkMessage;
 
-// ---- collection work (service/src/carwatch/models.py: WorkTask, WorkBatch, WorkStatus) -------------
-
-export interface WorkTask {
-  id: number;
-  kind: 'search' | 'detail';
-  path: string;
-  params: Record<string, string>;
-}
-
-export interface WorkBatch {
-  tasks: WorkTask[];
-  gap_seconds: number;
-  paused_until: string | null;
-}
-
-export type FailureReason = 'blocked' | 'gone' | 'retry' | 'drift' | 'error';
-
-export interface TaskFailure {
-  reason: FailureReason;
-  status: number | null;
-  message: string | null;
-}
-
-export interface RunProgress {
-  id: number;
-  kind: 'full' | 'search';
-  status: string;
-  started_at: string;
-  finished_at: string | null;
-  tasks_total: number;
-  tasks_done: number;
-  tasks_failed: number;
-  ads_seen: number;
-  /** Started by the service on its own (the weekly full pass), not by the user. */
-  auto: boolean;
-}
-
-export interface WorkStatus {
-  has_work: boolean;
-  /** Automatic collection: on, the service starts full passes and plans detail pages by itself. */
-  auto: boolean;
-  paused_until: string | null;
-  run: RunProgress | null;
-  next_full_run: string | null;
-  details_today: number;
-  details_limit: number;
-}
+export type FailureReason = TaskFailure['reason'];
 
 export type Result<T> = { ok: true; value: T } | { ok: false; kind: ServiceErrorKind; error: string };
 
