@@ -37,13 +37,15 @@ arriving and that the newest `captured_at` in the database moves.
 4. **CI on pull requests.** done (2026-11-22).
    `.github/workflows/checks.yml` runs the service checks and the extension checks on every pull request; the jobs
    `service` and `extension` are required checks on `master`.
-5. **Pin the host's replies like the capture.** open.
-   The status, work and summary shapes are written twice, in `service/src/carwatch/models.py` and
-   `extension/lib/messages.ts`, with no shared example; a rename on the Python side breaks the popup only at
-   runtime. Fix: Python tests write reply fixtures that an extension test reads, as the capture fixtures do.
-6. **Numbered schema migrations.** open, before the next schema change.
-   `Store` writes `PRAGMA user_version` but never reads it; `_upgrade` knows one column. Fix: read the version and
-   run numbered upgrade steps. Touches `store.py`, `tests/test_crawl.py` (the old-database test).
+5. **Pin the host's replies like the capture.** done (2026-12-27), except the requests.
+   The reply shapes (`WorkStatus`, `WorkBatch`, `WorkTask`, `TaskFailure`, `RunProgress`, `IngestResult`,
+   `AdSummary`, `PriceChange`) are defined in `service/src/carwatch/models.py` and generated into
+   `extension/lib/generated/replies.ts` (`make types`); `service/tests/test_contract.py` fails on drift. Still
+   written twice: `HostRequest` (`host.py` and `extension/lib/messages.ts`) and the outer status reply (`version`,
+   `ads`, `captures`, `work`), which `host.py` builds as a plain dictionary.
+6. **Numbered schema migrations.** done (2026-12-27).
+   `service/src/carwatch/schema.py` holds the schema as step 3 and `migrate` runs every step above the database's
+   `PRAGMA user_version`. A database above the newest step is opened as it is; nothing refuses it yet.
 
 ## Market features
 
@@ -77,13 +79,13 @@ arriving and that the newest `captured_at` in the database moves.
 14. **Agent instructions and one entry point for the verbs.** done (2026-12-26)
     ([#5](https://github.com/ManSe404/car_watcher/issues/5)). The root `Makefile` (`install`, `lint`, `typecheck`,
     `test`, `build`, `dev`, `check`, `docs`, `docs-check`) delegates to `service/` and `extension/`, CI calls it
-    under the same required job names, and `AGENTS.md` names the commands. The extension still has no linter.
-15. **The run and task SQL behind a store.** open. `crawl.py` holds about forty statements on `runs`, `tasks`
-    and `crawl_state` inside its planning transactions, so a schema change hides in two files. The valuation's SQL
-    moved from `analysis.py` into `store.py` on 2026-12-26, and no module imports `_iso` any more. Fix: a store
-    for runs and tasks whose methods take the open connection, then split `store.py` (536 lines) by table group.
-    Best done together with item 6. Touches `crawl.py`, `store.py`, `tests/test_crawl.py`.
-16. **Finish the documentation layout.** open. The base set and the notebook `docs/index.html` exist since
-    2026-12-26; `architecture/overview.md` still holds the building blocks, the flows and the crosscutting text
-    that the component files, `runtime.md` and `crosscutting.md` only point to, and `reference/services/` is not
-    merged into the component files.
+    under the same required job names, and `AGENTS.md` names the commands. The extension still has no linter (item 17).
+15. **The run and task SQL behind a store.** done (2026-12-27). The statements of `crawl.py` moved unchanged into
+    `work_store.py`, whose functions take the open connection, so the planning transactions still begin and end in
+    `crawl.py`. `store.py` is under 500 lines since the schema moved to `schema.py`.
+16. **Finish the documentation layout.** done (2026-12-27). The building blocks and `reference/services/` are in
+    the component files, the flows in `runtime.md`, privacy, UI security and errors in `crosscutting.md`.
+17. **A linter for the extension.** open, blocked. The base the owner's other TypeScript projects use is ESLint with
+    typescript-eslint's recommended rules; typescript-eslint 8.77 refuses TypeScript 7, which the extension compiles
+    with. Add `eslint.config.js`, a `lint` script and `lint-extension` in the `Makefile` once it supports 7, or
+    decide to run it against a second TypeScript 6 install.

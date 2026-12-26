@@ -3,7 +3,7 @@
 # One command per verb for the whole repository: the Python service in service/ (uv) and the Chrome extension
 # in extension/ (pnpm). CI calls these targets.
 
-.PHONY: help install lint typecheck test check build dev \
+.PHONY: help install lint typecheck test check build dev types \
 	install-service install-extension lint-service typecheck-service typecheck-extension \
 	test-service test-extension check-service check-extension
 
@@ -33,6 +33,9 @@ typecheck-extension: ## tsc, no output.
 test-extension: ## vitest.
 	cd extension && pnpm test
 check-extension: typecheck-extension test-extension build ## The extension checks.
+
+types: ## Regenerate the extension's reply types from the service's models (after changing models.py).
+	cd service && uv run --frozen python -m carwatch.contract > ../extension/lib/generated/replies.ts
 
 build: ## Build the extension into extension/.output.
 	cd extension && pnpm build

@@ -8,7 +8,7 @@ checks and conventions are in the [development guide](docs/guides/development.md
 ## Commands
 
 From the root (`Makefile`, `make help` lists the targets): `make install`, `make lint`, `make typecheck`,
-`make test`, `make build`, and `make check` for all of them plus `docs-check`. Each of the first four has a
+`make test`, `make build`, `make types`, and `make check` for all of them plus `docs-check`. Each of the first four has a
 `-service` and an `-extension` half. `make docs` rebuilds the notebook `docs/index.html` after a change under
 `docs/`; the page is never edited by hand.
 
@@ -32,4 +32,8 @@ From the root (`Makefile`, `make help` lists the targets): `make install`, `make
   outbox.
 - The public key in `extension/wxt.config.ts` pins the extension id; `service/src/carwatch/install.py` must match
   it.
+- SQL is written only in `store.py`, `work_store.py` and `schema.py` of `service/src/carwatch/`; a schema change is
+  a new numbered step at the end of `MIGRATIONS` in `schema.py`, never an edit of a shipped one.
+- The host's reply shapes are defined in `models.py`; `extension/lib/generated/replies.ts` is generated from them
+  (`make types` after changing a reply model) and never edited.
 - A rule that must hold from now on goes into this file; the repository keeps no decision records.

@@ -22,7 +22,7 @@ open:
 
 ## What it does
 
-Ads, one ad with its price chart, market, deals, compare, searches and runs. Routes: [reference/api.md](../../reference/api.md#web-ui-routes). The project is paused, so the status is `unchecked`: the code and its tests pass, and nothing is collected.
+Ads, one ad with its price chart, market, deals, compare, searches and runs. Routes: [reference/api.md](../../reference/api.md#web-ui-routes). The project is paused, so the status is `unchecked`: the code and its tests pass, and nothing is collected. How it is installed, configured and tested: [the service](host.md#install-and-run). How it defends itself: [crosscutting](../crosscutting.md#security-of-the-ui).
 
 ## Where it runs
 
