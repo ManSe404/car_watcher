@@ -24,7 +24,7 @@ erDiagram
 | `searches` | search you opened yourself, keyed by its filters without the page | `Store.ingest` | Listed on `/searches`; the worker's price bands are not stored here. |
 | `runs` | collection run | `Crawler` | `kind` is `full` or `search`; `status` is `running`, `done` or `cancelled`; `auto` is 1 when the host started it on its own. |
 | `tasks` | page to fetch | `Crawler` | `kind` is `search` (with `query` and `page`) or `detail` (with `ad_id` and the planning `day`); `status` is `pending`, `leased`, `done` or `failed`; `attempts`, `note`. |
-| `crawl_state` | key and value | `Crawler`, `analysis` | `paused_until`, `auto` (`1` or `0`), `valuation` (JSON: ads, median error, computed at, note). |
-| `valuations` | ad in the last valuation | `analysis.run_valuation` | `expected_price` and `deal_pct` (how far below the expected price the ad is listed); replaced as a whole on each run. |
+| `crawl_state` | key and value | `Crawler`, `Store.set_valuation_meta` (for `analysis`) | `paused_until`, `auto` (`1` or `0`), `valuation` (JSON: ads, median error, computed at, note). |
+| `valuations` | ad in the last valuation | `analysis.run_valuation` through `Store.replace_valuations` | `expected_price` and `deal_pct` (how far below the expected price the ad is listed); replaced as a whole on each run. |
 
 A lock file named after the database with `.valuation.lock` appended sits next to it while a valuation runs.

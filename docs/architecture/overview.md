@@ -2,8 +2,8 @@
 
 How Car Watch is built: a Chrome extension that collects, and a Python service on the same computer that stores,
 plans and analyses. The diagrams are in [../diagrams/](../diagrams/): [context](../diagrams/context.md),
-[containers](../diagrams/container.md), [pages you open](../diagrams/page-capture.md) and
-[planned collection](../diagrams/collection-flow.md). Each deployable has its own page:
+[containers](../diagrams/container.md), [pages you open](../diagrams/flow-page-capture.md) and
+[planned collection](../diagrams/flow-collection.md). Each deployable has its own page:
 [the extension](../reference/services/extension.md) and [the service](../reference/services/service.md). The
 rules every change must keep are in [AGENTS.md](../../AGENTS.md).
 
@@ -73,12 +73,12 @@ rules every change must keep are in [AGENTS.md](../../AGENTS.md).
 Every search and ad page you open is saved. On a full page load the content script reads `__NEXT_DATA__`; when
 you click inside the site, the page hook passes on the JSON the site's own code fetched. The capture goes to the
 background, which sends it to the host as a native message. The host stores it and answers with what it knows
-about the ad, which the badge shows. See [page-capture](../diagrams/page-capture.md).
+about the ad, which the badge shows. See [page-capture](../diagrams/flow-page-capture.md).
 
 ### Planned collection
 
 The host decides what to fetch; the extension only executes it. See
-[collection-flow](../diagrams/collection-flow.md).
+[collection-flow](../diagrams/flow-collection.md).
 
 1. Every 10 minutes (first one minute after the extension starts, and on browser start) the background asks the
    host for its status. If there is work and no worker tab is open, it opens a pinned, inactive tab on the site's
