@@ -5,12 +5,14 @@
 ```sh
 make install     # uv sync in service/, pnpm install in extension/, both exactly as locked
 make check       # lint, typecheck, test, build and docs-check: everything CI runs
+make types       # regenerate extension/lib/generated/replies.ts after changing the reply models
 make docs        # rebuild docs/index.html after a change under docs/
 ```
 
 The root `Makefile` has one target per verb (`install`, `lint`, `typecheck`, `test`, `build`, `dev`, `check`,
-`docs`, `docs-check`), each of the first four with a `-service` and an `-extension` half; `make help` lists them.
-`lint` is ruff over the service: the extension has no linter, only its type check. By hand:
+`types`, `docs`, `docs-check`), each of the first four with a `-service` and an `-extension` half; `make help` lists them.
+`lint` is ruff over the service: the extension has no linter, only its type check, because typescript-eslint
+does not run on TypeScript 7 yet (roadmap 17). By hand:
 `cd service && uv run pytest && uv run ruff check src tests && uv run mypy --strict src` and
 `cd extension && pnpm test && pnpm compile && pnpm build`.
 
@@ -46,13 +48,22 @@ either side of the contract fails a test. The site-shaped pages deliberately con
 address, so the tests also prove those are dropped. When the contract changes on purpose, update the snapshots
 with `pnpm exec vitest run -u` in `extension/`, then change `service/src/carwatch/models.py` to match.
 
+The host's replies are defined once, in `service/src/carwatch/models.py`. `make types` writes them as TypeScript
+into `extension/lib/generated/replies.ts` (`carwatch.contract`), `extension/lib/messages.ts` re-exports them, and
+`service/tests/test_contract.py` fails when the committed file differs from the models; a renamed field then
+fails `pnpm compile` wherever the extension uses it. The requests (`HostRequest`) and the outer status reply are
+still written on both sides by hand.
+
 If the site changes its data, the popup shows "Sajt je promenio format" and nothing is stored. The fix starts in
 `extension/lib/extract.ts`; the service side changes only if the contract does.
 
 ## Conventions
 
-- SQL lives in `store.py`; the run and task queries of `crawl.py` are the open exception (roadmap 15). No module
-  imports another module's `_private` names.
+- SQL lives in `store.py` (ads, captures, valuations), `work_store.py` (runs, tasks, planner state) and
+  `schema.py` (the schema and its steps). `crawl.py` opens each planning transaction and passes the open
+  connection to `work_store`. No module imports another module's `_private` names.
+- A schema change is a new numbered step at the end of `MIGRATIONS` in `schema.py`; a shipped step is never
+  edited.
 - Python: ruff with line length 120 and rules E, F, I, B, UP, SIM, RUF; mypy strict.
 - No seller data, phone numbers or e-mail addresses in fixtures except the made-up ones the tests check are
   dropped.

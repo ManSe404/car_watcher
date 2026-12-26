@@ -7,7 +7,8 @@ the routes of the web UI.
 
 Each message is one JSON object with a `type`, framed as Chrome native messaging frames it: a 32-bit length in
 native byte order, then the JSON. The requests are `HostRequest` in `service/src/carwatch/host.py`, mirrored in
-`extension/lib/messages.ts`; unknown request fields are refused.
+`extension/lib/messages.ts`; unknown request fields are refused. The reply shapes are generated from
+`service/src/carwatch/models.py` into `extension/lib/generated/replies.ts` (`make types`).
 
 | `type` | Fields | Answer `value` |
 |---|---|---|

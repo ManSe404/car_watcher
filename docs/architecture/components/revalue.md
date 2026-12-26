@@ -17,7 +17,7 @@ links:
 
 ## What it does
 
-A detached process under a lock file, the only one that loads scikit-learn. The project is paused, so the status is `unchecked`: the code and its tests pass, and nothing is collected.
+A detached process under a lock file, the only one that loads scikit-learn. The project is paused, so the status is `unchecked`: the code and its tests pass, and nothing is collected. What it computes: [runtime](../runtime.md#fair-prices). How the package is installed and tested: [the service](host.md#install-and-run).
 
 ## Where it runs
 
