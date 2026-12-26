@@ -21,9 +21,6 @@ jobs:
   service:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: service
     steps:
       - uses: actions/checkout@v7
 
@@ -34,31 +31,24 @@ jobs:
           cache-dependency-glob: service/uv.lock
 
       - name: Python
+        working-directory: service # reads service/.python-version
         run: uv python install
 
-      - name: The lock file matches pyproject.toml
-        run: uv lock --check
-
-      - name: Install, exactly as locked
-        run: uv sync --frozen
+      - name: Install, exactly as locked (and uv.lock matches pyproject.toml)
+        run: make install-service
 
       - name: ruff
-        run: |
-          uv run --frozen ruff check src tests
-          uv run --frozen ruff format --check src tests
+        run: make lint-service
 
       - name: mypy
-        run: uv run --frozen mypy --strict src
+        run: make typecheck-service
 
       - name: Tests
-        run: uv run --frozen pytest
+        run: make test-service
 
   extension:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: extension
     steps:
       - uses: actions/checkout@v7
 
@@ -73,13 +63,23 @@ jobs:
           cache-dependency-path: extension/pnpm-lock.yaml
 
       - name: Install, exactly as locked
-        run: pnpm install --frozen-lockfile
+        run: make install-extension
 
       - name: Type check
-        run: pnpm compile
+        run: make typecheck-extension
 
       - name: Tests
-        run: pnpm test
+        run: make test-extension
 
       - name: Build
-        run: pnpm build
+        run: make build
+
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      # Fetches the pinned generator (the Makefile's DOCS_PAGE_REV), checks the headers and the digest the page records.
+      - name: docs/index.html matches docs/
+        run: make docs-check

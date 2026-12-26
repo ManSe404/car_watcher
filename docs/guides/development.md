@@ -3,13 +3,21 @@
 ## Checks
 
 ```sh
-cd service && uv run pytest && uv run ruff check src tests && uv run mypy --strict src
-cd extension && pnpm test && pnpm compile && pnpm build
+make install     # uv sync in service/, pnpm install in extension/, both exactly as locked
+make check       # lint, typecheck, test, build and docs-check: everything CI runs
+make docs        # rebuild docs/index.html after a change under docs/
 ```
 
-`pnpm compile` is `tsc --noEmit`; `pnpm test` is `vitest run`. CI (`.github/workflows/checks.yml`) runs the same
-checks on every pull request, one job per side (`service`, `extension`), plus `uv lock --check` and
-`ruff format --check`; both jobs are required checks on `master`. Run both lines before you push.
+The root `Makefile` has one target per verb (`install`, `lint`, `typecheck`, `test`, `build`, `dev`, `check`,
+`docs`, `docs-check`), each of the first four with a `-service` and an `-extension` half; `make help` lists them.
+`lint` is ruff over the service: the extension has no linter, only its type check. By hand:
+`cd service && uv run pytest && uv run ruff check src tests && uv run mypy --strict src` and
+`cd extension && pnpm test && pnpm compile && pnpm build`.
+
+`pnpm compile` is `tsc --noEmit`; `pnpm test` is `vitest run`. CI (`.github/workflows/checks.yml`) calls the same
+make targets on every pull request, one job per side (`service`, `extension`), with `uv lock --check` and
+`ruff format --check` inside them, and a `docs` job that runs `make docs-check`; `service` and `extension` are
+required checks on `master`. Run `make check` before you push.
 
 ## The loop
 
@@ -43,6 +51,8 @@ If the site changes its data, the popup shows "Sajt je promenio format" and noth
 
 ## Conventions
 
+- SQL lives in `store.py`; the run and task queries of `crawl.py` are the open exception (roadmap 15). No module
+  imports another module's `_private` names.
 - Python: ruff with line length 120 and rules E, F, I, B, UP, SIM, RUF; mypy strict.
 - No seller data, phone numbers or e-mail addresses in fixtures except the made-up ones the tests check are
   dropped.

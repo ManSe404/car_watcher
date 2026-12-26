@@ -5,6 +5,13 @@ Car Watch collects the car ads of polovniautomobili.com into a local SQLite data
 paused (see the [roadmap](docs/roadmap.md#paused)). How it is built is in the [documentation](docs/README.md); the
 checks and conventions are in the [development guide](docs/guides/development.md).
 
+## Commands
+
+From the root (`Makefile`, `make help` lists the targets): `make install`, `make lint`, `make typecheck`,
+`make test`, `make build`, and `make check` for all of them plus `docs-check`. Each of the first four has a
+`-service` and an `-extension` half. `make docs` rebuilds the notebook `docs/index.html` after a change under
+`docs/`; the page is never edited by hand.
+
 ## Rules
 
 - Collection runs only in the user's own Chrome session: from the pages the user opens and from the pinned worker
