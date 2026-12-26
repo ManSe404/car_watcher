@@ -263,3 +263,25 @@ def test_old_database_gets_the_auto_column(tmp_path: Path) -> None:
     ]
     assert version == SCHEMA_VERSION
     Store(path)  # opening it again changes nothing
+
+
+def test_a_step_runs_once_and_the_version_records_it(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from carwatch import schema
+
+    path = tmp_path / "carwatch.db"
+    Store(path)
+    ran: list[int] = []
+
+    def add_column(conn: sqlite3.Connection) -> None:
+        ran.append(1)
+        conn.execute("ALTER TABLE runs ADD COLUMN extra TEXT")
+
+    def baseline_must_not_run(conn: sqlite3.Connection) -> None:
+        raise AssertionError("a database at version 3 already had this step")
+
+    monkeypatch.setattr(schema, "MIGRATIONS", ((3, baseline_must_not_run), (4, add_column)))
+    for _ in range(2):  # the second opening finds version 4 and runs nothing
+        with Store(path).connect() as conn:
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(runs)")}
+    assert (version, ran, "extra" in columns) == (4, [1], True)
