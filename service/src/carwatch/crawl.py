@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 
 from carwatch.config import Settings
 from carwatch.models import Capture, RunProgress, TaskFailure, WorkBatch, WorkStatus, WorkTask
-from carwatch.store import Store, _iso
+from carwatch.store import Store, iso
 
 PAGE_SIZE = 25
 SEARCH_PATH = "/auto-oglasi/pretraga"
@@ -101,7 +101,7 @@ class Crawler:
     ) -> int:  # fmt: skip
         cur = conn.execute(
             "INSERT INTO runs (kind, root_query, started_at, status, auto) VALUES (?, ?, ?, 'running', ?)",
-            (kind, json.dumps(root, ensure_ascii=False), _iso(now), int(auto)),
+            (kind, json.dumps(root, ensure_ascii=False), iso(now), int(auto)),
         )
         run_id = int(cur.lastrowid or 0)
         for query in partitions:
@@ -113,7 +113,7 @@ class Crawler:
     ) -> None:
         conn.execute(
             "INSERT INTO tasks (run_id, kind, query, page, created_at) VALUES (?, 'search', ?, ?, ?)",
-            (run_id, json.dumps(query, ensure_ascii=False, sort_keys=True), page, _iso(now)),
+            (run_id, json.dumps(query, ensure_ascii=False, sort_keys=True), page, iso(now)),
         )
 
     def _running_run(self, conn: sqlite3.Connection, kind: str) -> int | None:
@@ -171,13 +171,13 @@ class Crawler:
             LIMIT ?
             """,
             (
-                _iso(now - DETAIL_FRESHNESS),
+                iso(now - DETAIL_FRESHNESS),
                 self.settings.details_price_max, self.settings.details_price_max,
                 self.settings.details_year_min, self.settings.details_year_min,
                 quota,
             ),
         ).fetchall()  # fmt: skip
-        day, created = self._today(now), _iso(now)
+        day, created = self._today(now), iso(now)
         conn.executemany(
             "INSERT INTO tasks (kind, ad_id, day, created_at) VALUES ('detail', ?, ?, ?)",
             [(r["id"], day, created) for r in rows],
@@ -208,7 +208,7 @@ class Crawler:
         conn.execute(
             "INSERT INTO crawl_state (key, value) VALUES ('paused_until', ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (_iso(until) if until else None,),
+            (iso(until) if until else None,),
         )
 
     # ---- automatic collection switch --------------------------------------------------------------
@@ -237,7 +237,7 @@ class Crawler:
             return paused
         conn.execute(
             "UPDATE tasks SET status = 'pending', leased_at = NULL WHERE status = 'leased' AND leased_at < ?",
-            (_iso(now - timedelta(seconds=self.settings.lease_seconds)),),
+            (iso(now - timedelta(seconds=self.settings.lease_seconds)),),
         )
         if self.auto_enabled(conn):
             self._maybe_start_full_run(conn, now)
@@ -260,7 +260,7 @@ class Crawler:
             ).fetchall()
             conn.executemany(
                 "UPDATE tasks SET status = 'leased', leased_at = ? WHERE id = ?",
-                [(_iso(now), r["id"]) for r in rows],
+                [(iso(now), r["id"]) for r in rows],
             )
         return WorkBatch(tasks=[self._to_work(r) for r in rows], gap_seconds=gap)
 
@@ -291,7 +291,7 @@ class Crawler:
                 note = f"sajt je vratio stranu {capture.search.page}"
             conn.execute(
                 "UPDATE tasks SET status = 'done', done_at = ?, total_items = ?, note = ? WHERE id = ?",
-                (_iso(now), total, note, task_id),
+                (iso(now), total, note, task_id),
             )
             if task["kind"] == "search" and task["page"] == 1:
                 self._expand(conn, task, total or 0, now)
@@ -327,7 +327,7 @@ class Crawler:
             if failure.reason == "gone":
                 conn.execute(
                     "UPDATE tasks SET status = 'failed', done_at = ?, note = ? WHERE id = ?",
-                    (_iso(now), message, task_id),
+                    (iso(now), message, task_id),
                 )
                 if task["ad_id"] is not None:
                     conn.execute("UPDATE ads SET status = 'removed' WHERE id = ?", (task["ad_id"],))
@@ -350,11 +350,11 @@ class Crawler:
             return None
         updated = conn.execute(
             "UPDATE runs SET status = 'done', finished_at = ? WHERE id = ? AND status = 'running'",
-            (_iso(now), run_id),
+            (iso(now), run_id),
         ).rowcount
         if not updated:
             return None
-        cutoff = _iso(now - timedelta(days=self.settings.capture_retention_days))
+        cutoff = iso(now - timedelta(days=self.settings.capture_retention_days))
         conn.execute("UPDATE captures SET payload = '{}' WHERE received_at < ? AND payload != '{}'", (cutoff,))
         return run_id
 
@@ -423,7 +423,7 @@ class Crawler:
         with self.store.connect() as conn:
             conn.execute(
                 "UPDATE runs SET status = 'cancelled', finished_at = ? WHERE id = ? AND status = 'running'",
-                (_iso(now), run_id),
+                (iso(now), run_id),
             )
             conn.execute(
                 "UPDATE tasks SET status = 'failed', note = 'otkazano' "

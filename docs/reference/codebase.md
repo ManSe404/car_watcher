@@ -9,7 +9,9 @@ README.md                         what Car Watch is, how to run it, personal-use
 AGENTS.md                         the rules every change must keep; CLAUDE.md only imports it
 LICENSE.md                        PolyForm Noncommercial 1.0.0
 .gitignore                        build output, virtual environments, caches, *.db files
-.github/workflows/checks.yml      CI on every pull request: jobs service and extension (required on master)
+Makefile                          one command per verb for both parts (install, lint, typecheck, test, check, build,
+                                  dev) and the notebook (docs, docs-check); CI calls it
+.github/workflows/checks.yml      CI on every pull request: jobs service and extension (required on master), and docs
 extension/                        Chrome extension (WXT, TypeScript, Zod), built with pnpm
   package.json, pnpm-lock.yaml    scripts dev, build, compile, test; dependencies
   tsconfig.json                   TypeScript settings (extends WXT's generated config)
@@ -38,7 +40,7 @@ service/                          Python package carwatch (uv, Python 3.13 or ne
     cli.py                        entry point carwatch: install, uninstall, info, ui, revalue
     config.py                     Settings from CARWATCH_* variables
     models.py                     the capture contract and the work shapes
-    store.py                      SQLite schema, ingest, reads for the UI
+    store.py                      SQLite schema, ingest, reads for the UI, the valuation's reads and writes
     crawl.py                      runs, tasks, leases, price bands, detail planning, pause, automatic switch
     analysis.py                   snapshot, market statistics, comparison, deals, fair-price model
     jobs.py                       runs the valuation in a detached process under a lock file

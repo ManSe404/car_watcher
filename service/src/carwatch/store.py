@@ -1,4 +1,8 @@
-"""SQLite storage: raw captures, one row per ad, a price/status observation per sighting, ad details."""
+"""SQLite storage: raw captures, one row per ad, a price/status observation per sighting, ad details.
+
+Over 500 lines on purpose: the schema and every query on ads and valuations stay in one module, the only one
+with that SQL. It splits by table group when the run and task queries of crawl.py move behind a store too.
+"""
 
 from __future__ import annotations
 
@@ -147,7 +151,8 @@ SORTS: dict[str, str] = {
 }
 
 
-def _iso(value: datetime) -> str:
+def iso(value: datetime) -> str:
+    """A moment as the UTC text every timestamp column holds."""
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)
     return value.astimezone(UTC).isoformat(timespec="seconds")
@@ -215,8 +220,8 @@ class Store:
     # ---- writes -------------------------------------------------------------------------------
 
     def ingest(self, capture: Capture, received_at: datetime | None = None) -> IngestResult:
-        seen_at = _iso(capture.captured_at)
-        received = _iso(received_at or datetime.now(UTC))
+        seen_at = iso(capture.captured_at)
+        received = iso(received_at or datetime.now(UTC))
         with self.connect() as conn:
             cur = conn.execute(
                 "INSERT INTO captures (captured_at, received_at, kind, page_url, payload) VALUES (?, ?, ?, ?, ?)",
@@ -489,3 +494,43 @@ class Store:
             last = conn.execute("SELECT MAX(received_at) FROM captures").fetchone()[0]
             dropped = conn.execute("SELECT COUNT(*) FROM ads WHERE price < max_price").fetchone()[0]
         return {"ads": ads, "captures": captures, "last_capture": last, "dropped": dropped}
+
+    # ---- valuation (the fair-price model in analysis.py) ----
+
+    def snapshot_rows(self, fallback_since: str, min_price: int, max_price: int) -> list[sqlite3.Row]:
+        """Active ads seen since the start of the last finished full pass, or since `fallback_since` before the
+        first one, with their details and current valuation."""
+        with self.connect() as conn:
+            row = conn.execute("SELECT MAX(started_at) FROM runs WHERE kind = 'full' AND status = 'done'").fetchone()
+            since = str(row[0]) if row and row[0] else fallback_since
+            return conn.execute(
+                """SELECT a.*, d.data AS details, v.expected_price, v.deal_pct
+                   FROM ads a
+                   LEFT JOIN ad_details d ON d.ad_id = a.id
+                   LEFT JOIN valuations v ON v.ad_id = a.id
+                   WHERE a.last_seen >= ? AND a.price BETWEEN ? AND ?
+                     AND a.brand IS NOT NULL AND a.model IS NOT NULL
+                     AND COALESCE(a.status, 'active') = 'active'""",
+                (since, min_price, max_price),
+            ).fetchall()
+
+    def replace_valuations(self, rows: list[tuple[int, int, float, str]]) -> None:
+        """Swap every valuation for `rows` (ad_id, expected_price, deal_pct, computed_at) in one transaction."""
+        with self.connect() as conn:
+            conn.execute("DELETE FROM valuations")
+            conn.executemany(
+                "INSERT INTO valuations (ad_id, expected_price, deal_pct, computed_at) VALUES (?, ?, ?, ?)", rows
+            )
+
+    def set_valuation_meta(self, value: str) -> None:
+        with self.connect() as conn:
+            conn.execute(
+                "INSERT INTO crawl_state (key, value) VALUES ('valuation', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (value,),
+            )
+
+    def valuation_meta(self) -> str | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT value FROM crawl_state WHERE key = 'valuation'").fetchone()
+        return str(row["value"]) if row and row["value"] else None

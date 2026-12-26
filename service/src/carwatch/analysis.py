@@ -13,7 +13,6 @@ import logging
 import math
 import os
 import random
-import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -27,7 +26,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OrdinalEncoder, TargetEncoder
 from threadpoolctl import threadpool_limits
 
-from carwatch.store import Store, _iso
+from carwatch.store import Store, iso
 
 log = logging.getLogger(__name__)
 
@@ -116,28 +115,10 @@ class Filters:
 # ---- snapshot ----------------------------------------------------------------------------------------
 
 
-def snapshot_since(conn: sqlite3.Connection, now: datetime) -> str:
-    """Ads seen since the start of the last finished full pass; or the last two weeks before the first one."""
-    row = conn.execute("SELECT MAX(started_at) FROM runs WHERE kind = 'full' AND status = 'done'").fetchone()
-    if row and row[0]:
-        return str(row[0])
-    return _iso(now - SNAPSHOT_FALLBACK)
-
-
 def load_snapshot(store: Store, now: datetime | None = None) -> list[Car]:
+    """Ads seen since the start of the last finished full pass; or the last two weeks before the first one."""
     now = now or datetime.now(UTC)
-    with store.connect() as conn:
-        since = snapshot_since(conn, now)
-        rows = conn.execute(
-            """SELECT a.*, d.data AS details, v.expected_price, v.deal_pct
-               FROM ads a
-               LEFT JOIN ad_details d ON d.ad_id = a.id
-               LEFT JOIN valuations v ON v.ad_id = a.id
-               WHERE a.last_seen >= ? AND a.price BETWEEN ? AND ?
-                 AND a.brand IS NOT NULL AND a.model IS NOT NULL
-                 AND COALESCE(a.status, 'active') = 'active'""",
-            (since, MIN_PRICE, MAX_PRICE),
-        ).fetchall()
+    rows = store.snapshot_rows(iso(now - SNAPSHOT_FALLBACK), MIN_PRICE, MAX_PRICE)
     cars = []
     for r in rows:
         details: dict[str, Any] = json.loads(r["details"]) if r["details"] else {}
@@ -375,15 +356,9 @@ def run_valuation(store: Store, now: datetime | None = None) -> ValuationResult:
     prices = np.exp(y)
     error = float(np.median(np.abs(predicted - prices) / prices))
 
-    with store.connect() as conn:
-        conn.execute("DELETE FROM valuations")
-        conn.executemany(
-            "INSERT INTO valuations (ad_id, expected_price, deal_pct, computed_at) VALUES (?, ?, ?, ?)",
-            [
-                (c.id, round(float(p)), float((p - c.price) / p), _iso(now))
-                for c, p in zip(cars, predicted, strict=True)
-            ],
-        )
+    store.replace_valuations(
+        [(c.id, round(float(p)), float((p - c.price) / p), iso(now)) for c, p in zip(cars, predicted, strict=True)]
+    )
     result = ValuationResult(ads=len(cars), median_error_pct=error, computed_at=now)
     _save_meta(store, result)
     log.info("valuation: %d ads, median error %.1f%%", len(cars), error * 100)
@@ -395,19 +370,13 @@ def _save_meta(store: Store, result: ValuationResult) -> None:
         {
             "ads": result.ads,
             "median_error_pct": result.median_error_pct,
-            "computed_at": _iso(result.computed_at),
+            "computed_at": iso(result.computed_at),
             "note": result.note,
         }
     )
-    with store.connect() as conn:
-        conn.execute(
-            "INSERT INTO crawl_state (key, value) VALUES ('valuation', ?) "
-            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (value,),
-        )
+    store.set_valuation_meta(value)
 
 
 def valuation_meta(store: Store) -> dict[str, Any] | None:
-    with store.connect() as conn:
-        row = conn.execute("SELECT value FROM crawl_state WHERE key = 'valuation'").fetchone()
-    return json.loads(row["value"]) if row and row["value"] else None
+    value = store.valuation_meta()
+    return json.loads(value) if value else None

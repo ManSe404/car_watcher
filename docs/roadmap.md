@@ -74,9 +74,16 @@ arriving and that the newest `captured_at` in the database moves.
 12. **macOS and Windows.** open. Host registration elsewhere (a manifest folder on macOS; a JSON file, a registry
     key and a launcher on Windows), per-OS paths for the database and settings, and CI on those systems.
 13. **Reliability data from an outside source.** idea. No source chosen.
-14. **Agent instructions and one entry point for the verbs.** open
-    ([#5](https://github.com/ManSe404/car_watcher/issues/5)). `AGENTS.md` (imported by `CLAUDE.md`) holds the rules
-    every change must keep, but there is no `Makefile`: the service's checks are typed by hand, the extension has no
-    `lint` script, and only CI runs both parts. Fix: a root `Makefile` (`install`, `lint`, `typecheck`, `test`,
-    `dev`, `check`) that delegates to `service/` and `extension/` and that CI calls, keeping the required job names,
-    and its commands in `AGENTS.md`.
+14. **Agent instructions and one entry point for the verbs.** done (2026-12-26)
+    ([#5](https://github.com/ManSe404/car_watcher/issues/5)). The root `Makefile` (`install`, `lint`, `typecheck`,
+    `test`, `build`, `dev`, `check`, `docs`, `docs-check`) delegates to `service/` and `extension/`, CI calls it
+    under the same required job names, and `AGENTS.md` names the commands. The extension still has no linter.
+15. **The run and task SQL behind a store.** open. `crawl.py` holds about forty statements on `runs`, `tasks`
+    and `crawl_state` inside its planning transactions, so a schema change hides in two files. The valuation's SQL
+    moved from `analysis.py` into `store.py` on 2026-12-26, and no module imports `_iso` any more. Fix: a store
+    for runs and tasks whose methods take the open connection, then split `store.py` (536 lines) by table group.
+    Best done together with item 6. Touches `crawl.py`, `store.py`, `tests/test_crawl.py`.
+16. **Finish the documentation layout.** open. The base set and the notebook `docs/index.html` exist since
+    2026-12-26; `architecture/overview.md` still holds the building blocks, the flows and the crosscutting text
+    that the component files, `runtime.md` and `crosscutting.md` only point to, and `reference/services/` is not
+    merged into the component files.
