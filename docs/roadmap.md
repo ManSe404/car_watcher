@@ -85,7 +85,8 @@ arriving and that the newest `captured_at` in the database moves.
     `crawl.py`. `store.py` is under 500 lines since the schema moved to `schema.py`.
 16. **Finish the documentation layout.** done (2026-12-27). The building blocks and `reference/services/` are in
     the component files, the flows in `runtime.md`, privacy, UI security and errors in `crosscutting.md`.
-17. **A linter for the extension.** open, blocked. The base the owner's other TypeScript projects use is ESLint with
-    typescript-eslint's recommended rules; typescript-eslint 8.77 refuses TypeScript 7, which the extension compiles
-    with. Add `eslint.config.js`, a `lint` script and `lint-extension` in the `Makefile` once it supports 7, or
-    decide to run it against a second TypeScript 6 install.
+17. **A linter for the extension.** done (2026-12-27). Biome 2.6 with its recommended rules (`extension/biome.json`,
+    `pnpm lint`, `make lint-extension`, a CI step); no rule is turned off and a warning fails. ESLint with
+    typescript-eslint, the base of the owner's other TypeScript projects, was not used because typescript-eslint
+    8.77 refuses TypeScript 7, which the extension compiles with; Biome has its own parser and does not load the
+    `typescript` package, so the compiler stays at 7.

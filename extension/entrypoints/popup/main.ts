@@ -2,7 +2,9 @@ import { browser } from 'wxt/browser';
 import { shortTime } from '../../lib/format';
 import type { Message, Result, StatusResponse } from '../../lib/messages';
 
-const app = document.getElementById('app')!;
+const root = document.getElementById('app');
+if (!root) throw new Error('popup: #app is missing from index.html');
+const app: HTMLElement = root;
 
 function el(tag: string, text?: string, className?: string): HTMLElement {
   const node = document.createElement(tag);

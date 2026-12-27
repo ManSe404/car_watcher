@@ -4,14 +4,14 @@
 # in extension/ (pnpm). CI calls these targets.
 
 .PHONY: help install lint typecheck test check build dev types \
-	install-service install-extension lint-service typecheck-service typecheck-extension \
+	install-service install-extension lint-service lint-extension typecheck-service typecheck-extension \
 	test-service test-extension check-service check-extension
 
 help: ## List all targets.
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 install: install-service install-extension ## Install both parts, exactly as locked.
-lint: lint-service ## ruff over the service; the extension has no linter, its type check is in typecheck.
+lint: lint-service lint-extension ## ruff (service) and Biome (extension).
 typecheck: typecheck-service typecheck-extension ## mypy --strict (service) and tsc (extension).
 test: test-service test-extension ## The offline tests of both parts.
 check: lint typecheck test build docs-check ## Everything CI runs.
@@ -28,11 +28,13 @@ check-service: lint-service typecheck-service test-service ## The three service 
 
 install-extension: ## pnpm install in extension/.
 	cd extension && pnpm install --frozen-lockfile
+lint-extension: ## Biome's recommended rules; a warning fails.
+	cd extension && pnpm lint
 typecheck-extension: ## tsc, no output.
 	cd extension && pnpm compile
 test-extension: ## vitest.
 	cd extension && pnpm test
-check-extension: typecheck-extension test-extension build ## The extension checks.
+check-extension: lint-extension typecheck-extension test-extension build ## The extension checks.
 
 types: ## Regenerate the extension's reply types from the service's models (after changing models.py).
 	cd service && uv run --frozen python -m carwatch.contract > ../extension/lib/generated/replies.ts

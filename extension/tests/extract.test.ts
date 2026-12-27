@@ -80,7 +80,7 @@ describe('search page', () => {
 
   it('matches the service contract fixture', async () => {
     if (!result?.ok) throw new Error('extract failed');
-    await expect(JSON.stringify(result.capture, null, 2) + '\n').toMatchFileSnapshot(
+    await expect(`${JSON.stringify(result.capture, null, 2)}\n`).toMatchFileSnapshot(
       join(CONTRACT, 'capture_search.json'),
     );
   });
@@ -92,7 +92,7 @@ describe('ad page', () => {
   it('keeps the details, the canonical url and the seller type', () => {
     expect(result?.ok).toBe(true);
     if (!result?.ok) return;
-    const ad = result.capture.ad!;
+    const ad = result.capture.ad;
     expect(result.capture.kind).toBe('ad');
     expect(ad).toMatchObject({
       id: 10000003,
@@ -112,7 +112,7 @@ describe('ad page', () => {
 
   it('removes phone numbers and e-mail addresses from the description', () => {
     if (!result?.ok) throw new Error('extract failed');
-    expect(result.capture.ad!.description).toBe(
+    expect(result.capture.ad?.description).toBe(
       'Auto u odličnom stanju, servisiran 2025. Zvati na [telefon] ili pisati na [email]. Kilometraža 188 266 km.',
     );
     const json = JSON.stringify(result.capture);
@@ -121,7 +121,7 @@ describe('ad page', () => {
 
   it('matches the service contract fixture', async () => {
     if (!result?.ok) throw new Error('extract failed');
-    await expect(JSON.stringify(result.capture, null, 2) + '\n').toMatchFileSnapshot(
+    await expect(`${JSON.stringify(result.capture, null, 2)}\n`).toMatchFileSnapshot(
       join(CONTRACT, 'capture_ad.json'),
     );
   });
