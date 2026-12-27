@@ -65,9 +65,9 @@ that folder: after moving the repository, load it again from the new place. `pnp
 build without opening a browser (`webExt.disabled` in `wxt.config.ts`). The host has to be registered first, see
 [the service](host.md).
 
-Checks: `pnpm test` (Vitest), `pnpm compile` (`tsc --noEmit`), `pnpm build`; from the root `make check-extension`.
-There is no lint step: typescript-eslint, the base of the owner's other TypeScript projects, refuses TypeScript 7,
-which the extension compiles with ([roadmap](../../roadmap.md) item 17).
+Checks: `pnpm lint` (Biome's recommended rules, `biome.json`), `pnpm test` (Vitest), `pnpm compile`
+(`tsc --noEmit`), `pnpm build`; from the root `make check-extension`. The linter is Biome because typescript-eslint,
+the base of the owner's other TypeScript projects, refuses TypeScript 7, which the extension compiles with.
 
 ## Configuration
 
