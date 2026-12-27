@@ -143,5 +143,9 @@ export function workerBanner(): { update: (text: string) => void } {
   bar.append(text, hint);
   shadow.append(style, bar);
   (document.body ?? document.documentElement).append(host);
-  return { update: (value: string) => void (text.textContent = value) };
+  return {
+    update: (value: string) => {
+      text.textContent = value;
+    },
+  };
 }

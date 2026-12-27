@@ -11,10 +11,11 @@ make docs        # rebuild docs/index.html after a change under docs/
 
 The root `Makefile` has one target per verb (`install`, `lint`, `typecheck`, `test`, `build`, `dev`, `check`,
 `types`, `docs`, `docs-check`), each of the first four with a `-service` and an `-extension` half; `make help` lists them.
-`lint` is ruff over the service: the extension has no linter, only its type check, because typescript-eslint
-does not run on TypeScript 7 yet (roadmap 17). By hand:
+`lint` is ruff over the service and Biome over the extension (`extension/biome.json`: the recommended rules, a
+warning fails, the generated `lib/generated/` is left out, the formatter and import sorting are off). Biome parses
+TypeScript itself, so it does not depend on the installed compiler version. By hand:
 `cd service && uv run pytest && uv run ruff check src tests && uv run mypy --strict src` and
-`cd extension && pnpm test && pnpm compile && pnpm build`.
+`cd extension && pnpm lint && pnpm test && pnpm compile && pnpm build`.
 
 `pnpm compile` is `tsc --noEmit`; `pnpm test` is `vitest run`. CI (`.github/workflows/checks.yml`) calls the same
 make targets on every pull request, one job per side (`service`, `extension`), with `uv lock --check` and
